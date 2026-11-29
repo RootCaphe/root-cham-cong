@@ -278,6 +278,7 @@ function gsPut(k,j){var e={t:Date.now(),j:j};GSC[k]=e;try{localStorage.setItem(k
 function gsDon(){try{for(var i=localStorage.length-1;i>=0;i--){var k=localStorage.key(i);if(k&&k.indexOf("rc_c_")===0)localStorage.removeItem(k)}}catch(x){}}
 function gsCp(j){return JSON.parse(JSON.stringify(j))}
 function gs(fn){var A=arguments,a=[].slice.call(A,1);
+ if(S.xac&&fn!=="ccDangNhapPin"){if(GSR[fn]){var e0=gsGet(gsKey(fn,a));if(e0&&e0.j)return Promise.resolve(gsCp(e0.j))}return S.xac.then(function(ok){if(!ok)throw new Error("doi nguoi");return gs.apply(null,A)})}
  if(GSR[fn]){var k=gsKey(fn,a),e=gsGet(k);
   var tai=function(){if(GSF[k])return GSF[k];GSF[k]=gs0.apply(null,A).then(function(j){delete GSF[k];if(j&&j.ok!==false){var cu=GSC[k]?JSON.stringify(GSC[k].j):"";gsPut(k,j);if(cu&&cu!==JSON.stringify(j))gsMoi(fn,gsCp(j))}return j},function(x){delete GSF[k];throw x});return GSF[k]};
   if(e&&e.j&&e.j.ok!==false){if(Date.now()-e.t>8000)tai().catch(function(){});return Promise.resolve(gsCp(e.j))}
@@ -330,16 +331,17 @@ function showNames(){S.ten="";S.pin="";S.st=null;S.anh=null;S.mode="";S.ql=null;
 function boot(){var c=null;try{c=JSON.parse(localStorage.getItem("rc_boot")||"null")}catch(e){}if(c&&c.lech)S.lech=c.lech;tick();showNames();gs("ccKhoiTao").then(function(r){S.lech=r.now-Date.now();try{localStorage.setItem("rc_boot",JSON.stringify({lech:S.lech}))}catch(e){}tick()}).catch(function(){})}
 function dots(){var d=$("dots").children;for(var i=0;i<4;i++)d[i].className=i<S.pin.length?"f":""}
 function pressKey(k){if(S.busy)return;touch();if(k==="del")S.pin=S.pin.slice(0,-1);else if(S.pin.length<4)S.pin+=k;$("pmsg").textContent="";dots();if(S.pin.length===4)login()}
-function login(){var L=lastGet(),opt=!!(L&&L.ten&&Date.now()-L.t<57600000&&(L.chu?L.ql:L.st)),pin=S.pin;
+function login(){if(S.xacR){S.xacR(false);S.xacR=null}S.xac=null;var L=lastGet(),opt=!!(L&&L.ten&&Date.now()-L.t<57600000&&(L.chu?L.ql:L.st)),pin=S.pin;
+ if(opt)S.xac=new Promise(function(r){S.xacR=r});var myR=S.xacR,mo=function(ok){if(myR&&S.xacR===myR){S.xac=null;S.xacR=null}if(myR){myR(ok);myR=null}};
  var xn=null;if(opt){xn=document.createElement("div");xn.textContent="Đang xác nhận PIN…";xn.style.cssText="position:fixed;top:8px;left:50%;transform:translateX(-50%);background:#153229;color:#F1EFE6;padding:6px 14px;border-radius:20px;font-size:13px;z-index:999;opacity:.92";document.body.appendChild(xn)}var xong=function(){if(xn&&xn.parentNode)xn.parentNode.removeChild(xn);xn=null};
  if(opt){S.ten=L.ten;if(L.chu){S.qlMode=true;S.ql=L.ql;showQl()}else{S.qlMode=false;S.st=L.st;go("home")}S.pin=pin}else S.busy=true;
- var hong=function(msg){if(opt){showNames()}S.busy=false;S.pin="";var d=$("dots");if(d){d.className="dots shake";setTimeout(function(){dots();d.className="dots"},420)}if($("pmsg"))$("pmsg").textContent=msg};
+ var hong=function(msg){mo(false);if(opt){showNames()}S.busy=false;S.pin="";var d=$("dots");if(d){d.className="dots shake";setTimeout(function(){dots();d.className="dots"},420)}if($("pmsg"))$("pmsg").textContent=msg};
  gs("ccDangNhapPin",pin).then(function(r){xong();if(!opt)S.busy=false;
-   if(r.ok){lastPut(r);if(S.pin!==pin)return;var doi=!opt||(r.ten||"")!==L.ten||!!r.chu!==!!L.chu;S.ten=r.ten||"";
+   if(r.ok){lastPut(r);if(S.pin!==pin){mo(false);return}var doi=!opt||(r.ten||"")!==L.ten||!!r.chu!==!!L.chu;mo(!doi);S.ten=r.ten||"";
     if(r.chu){S.qlMode=true;if(doi||(S.mode==="ql"&&!S.busy&&S.edit<0)){S.ql=r.ql;showQl()}else S.ql=r.ql}
     else{S.qlMode=false;S.st=r.state;if(doi)go("home");else if(!S.busy&&S.mode===""){if(S.tab==="home")showHome();else if(S.tab==="tui")showTui();else{ribbon();tabs(true)}}else{ribbon()}}}
    else hong(r.msg||"PIN chưa đúng.")
-  }).catch(function(e){xong();if(window.console)console.error(e);if(opt&&S.pin!==pin)return;hong("Mất kết nối. Thử lại sau vài giây.")})}
+  }).catch(function(e){xong();mo(false);if(window.console)console.error(e);if(opt&&S.pin!==pin)return;hong("Mất kết nối. Thử lại sau vài giây.")})}
 
 function go(t){closeLand();$("app").classList.remove("lw2");clearTimeout(S.doneT);S.tab=t;S.mode="";S.busy=false;sheet(false);$("app").classList.remove("wide");
  if(t==="lich")showLich();else if(t==="ketca")showKc();else if(t==="tui")showTui();else if(t==="kho")showKhoHome();else showHome()}
