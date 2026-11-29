@@ -601,9 +601,8 @@ h+='<div class="lw" id="xlw"><table class="sch"><tr><th class="nm1" rowspan="2">
 days.forEach(function(d,di){h+='<th colspan="4" class="dh dg p'+(di%2)+'">'+esc(thuNgan(d.thu))+'<small>'+esc(d.dm)+'</small></th>'});
 h+='</tr><tr>';days.forEach(function(d){for(var c=1;c<=4;c++)h+='<th class="ch c'+c+(c===4?" dg":"")+'">'+c+'</th>'});h+='</tr>';
 var names=x.nv.map(function(p){return p.ten});
-x.nv.forEach(function(p,r){var col=colOf(names,p.ten),reg=dk[p.ten]||[];h+='<tr><th class="nm1">'+esc(p.ten)+'</th>';
-for(var i=0;i<28;i++){var on=!!p.f[i],cl=(on?"on":"e")+" p"+(Math.floor(i/4)%2)+(i%4===3?" dg":"")+(nhap?" mine":"");
-h+='<td class="'+cl+'"'+(on?' style="background:'+col+'"':'')+(nhap?' data-xc="'+r+','+i+'"':'')+'>'+(!on&&reg[i]?'<span style="opacity:.45;font-size:9px">●</span>':'')+(on?'<span style="color:#2B1B06;font-weight:700">✓</span>':'')+'</td>'}
+x.nv.forEach(function(p,r){var col=colOf(names,p.ten),reg=dk[p.ten]||[];var nDk=0;reg.forEach(function(v){if(v)nDk++});h+='<tr><th class="nm1" data-xn="'+r+'" data-dk="'+nDk+'">'+esc(p.ten)+'<small style="display:block;font-weight:400;font-size:10px;color:var(--dim)">'+xepSo(p,nDk)+'</small></th>';
+for(var i=0;i<28;i++)h+=xepTd(p,r,i,col,reg,nhap);
 h+='</tr>'});
 h+='<tr class="ft"><th class="nm1">Cần</th>';for(var i=0;i<28;i++)h+='<td'+(i%4===3?' class="dg"':'')+'>'+(x.can[i]==null?"":x.can[i])+'</td>';h+='</tr>';
 h+='<tr class="ft"><th class="nm1">Đã xếp</th>';for(var i=0;i<28;i++){var k=0;x.nv.forEach(function(p){if(p.f[i])k++});h+='<td class="'+(k>=(+x.can[i]||0)?"ok":"lo")+(i%4===3?" dg":"")+'">'+k+'</td>'}h+='</tr></table></div>';
@@ -611,10 +610,19 @@ if(nhap)h+='<div class="two" style="margin-top:12px"><button class="cta sm2" id=
 else h+='<p class="note">Lịch tuần này đã chốt và đã báo cho nhân viên.</p>';
 var w0=$("xlw"),sx=w0?w0.scrollLeft:0;el.innerHTML=h;var w=$("xlw");if(w)w.scrollLeft=sx}
 function xepSet(x){S.xep=x;xepDraw()}
-function xepToggle(td){var a=td.getAttribute("data-xc").split(","),p=S.xep.nv[+a[0]],i=+a[1];if(!p||S.xbusy)return;S.xcf=0;var v=p.f[i]?0:1;p.f[i]=v;xepDraw();S.xbusy=1;
-gs("ccQuanLyXepSua",S.pin,S.xep.tu,p.ten,i,v).then(function(r){S.xbusy=0;if(r&&r.ok)xepSet(r.xep);else{toast((r&&r.msg)||"Chưa lưu được.");xepLoad()}}).catch(function(){S.xbusy=0;toast("Mất kết nối, chưa lưu được ô vừa chạm.");xepLoad()})}
-function xepLai(){if(S.xbusy)return;S.xbusy=1;S.xcf=0;gs("ccQuanLyXepLai",S.pin,S.xep.tu).then(function(r){S.xbusy=0;if(r&&r.ok){xepSet(r.xep);toast("Đã xếp lại theo đăng ký.")}else toast((r&&r.msg)||"Chưa xếp lại được.")}).catch(function(){S.xbusy=0;toast("Mất kết nối.")})}
-function xepDuyet(){if(S.xbusy)return;if(!S.xcf){S.xcf=1;xepDraw();return}S.xbusy=1;S.xcf=0;
+function xepSo(p,nDk){var k=0;p.f.forEach(function(v){if(v)k++});return k+"/"+nDk+" ca ĐK"}
+function xepTd(p,r,i,col,reg,nhap){var on=!!p.f[i],cl=(on?"on":"e")+" p"+(Math.floor(i/4)%2)+(i%4===3?" dg":"")+(nhap?" mine":"");
+return'<td class="'+cl+'"'+(on?' style="background:'+col+'"':'')+(nhap?' data-xc="'+r+','+i+'"':'')+'>'+(!on&&reg[i]?'<span style="opacity:.45;font-size:9px">●</span>':'')+(on?'<span style="color:#2B1B06;font-weight:700">✓</span>':'')+'</td>'}
+function xepToggle(td){var a=td.getAttribute("data-xc").split(","),r=+a[0],i=+a[1],p=S.xep.nv[r];if(!p)return;S.xcf=0;var v=p.f[i]?0:1;p.f[i]=v;
+var dk={};S.xep.dk.forEach(function(q){dk[q.ten]=q.f});var names=S.xep.nv.map(function(q){return q.ten});
+td.outerHTML=xepTd(p,r,i,colOf(names,p.ten),dk[p.ten]||[],true);
+var th=document.querySelector('#xep th[data-xn="'+r+'"]');if(th){var sm=th.querySelector("small");if(sm)sm.textContent=xepSo(p,+th.getAttribute("data-dk"))}
+var ft=document.querySelectorAll("#xep tr.ft")[1];if(ft){var k=0;S.xep.nv.forEach(function(q){if(q.f[i])k++});var c=ft.children[i+1];if(c){c.textContent=k;c.className=(k>=(+S.xep.can[i]||0)?"ok":"lo")+(i%4===3?" dg":"")}}
+S.xq=S.xq||[];S.xq.push([p.ten,i,v]);if(!S.xqb)xepRun()}
+function xepRun(){var j=S.xq.shift();if(!j){S.xqb=0;var x=S.xlast;S.xlast=null;if(x&&S.xep&&S.mode==="ql"){var same=JSON.stringify(x.thieu)===JSON.stringify(S.xep.thieu)&&JSON.stringify(x.nv.map(function(q){return q.f}))===JSON.stringify(S.xep.nv.map(function(q){return q.f}));if(!same)xepSet(x)}return}
+S.xqb=1;gs("ccQuanLyXepSua",S.pin,S.xep.tu,j[0],j[1],j[2]).then(function(r){if(r&&r.ok){S.xlast=r.xep;xepRun()}else{S.xq=[];S.xqb=0;S.xlast=null;toast((r&&r.msg)||"Chưa lưu được.");xepLoad()}}).catch(function(){S.xq=[];S.xqb=0;S.xlast=null;toast("Mất kết nối, chưa lưu được ô vừa chạm.");xepLoad()})}
+function xepLai(){if(S.xbusy||S.xqb){toast("Đang lưu, chờ vài giây.");return}S.xbusy=1;S.xcf=0;gs("ccQuanLyXepLai",S.pin,S.xep.tu).then(function(r){S.xbusy=0;if(r&&r.ok){xepSet(r.xep);toast("Đã xếp lại theo đăng ký.")}else toast((r&&r.msg)||"Chưa xếp lại được.")}).catch(function(){S.xbusy=0;toast("Mất kết nối.")})}
+function xepDuyet(){if(S.xbusy||S.xqb){toast("Đang lưu, chờ vài giây.");return}if(!S.xcf){S.xcf=1;xepDraw();return}S.xbusy=1;S.xcf=0;
 gs("ccQuanLyXepDuyet",S.pin,S.xep.tu).then(function(r){S.xbusy=0;if(r&&r.ok){xepSet(r.xep);toast(r.msg||"Đã chốt lịch.")}else{toast((r&&r.msg)||"Chưa chốt được.");xepDraw()}}).catch(function(){S.xbusy=0;toast("Mất kết nối, chưa chốt. Bấm lại.");xepDraw()})}
 
 var KHO=[["Sữa đặc","Thùng","Lon",0],["Sữa tươi","Thùng","Hộp",0],["Sữa Oatside","Thùng","Hộp",0],["Siro bạc hà","Thùng","Chai",0],["Bột kem muối","Thùng","Bịch",0],["Bột frappe","Thùng","Bịch",0],["Matcha","Bịch","Bịch",0],["Cacao","Bịch","Bịch",0],["Đường 5kg","Bịch 500g","Bịch 500g",0],["Caramel","Thùng","Chai",0],["Cà phê phin (bột)","Bịch 1kg","Bịch 1kg",1],["Cà phê máy (hạt)","Bịch 1kg","Bịch 1kg",1],["Rich lùn","Hộp","Hộp",1],["Rich cao","Hộp","Hộp",1],["Tem dán ly","Cuộn lớn","Cái",1],["Giấy nến","Xấp","Xấp",1],["Ống hút","Cây lớn","Bịch",1],["Muỗng","Bịch","Bịch",1],["Bịch chữ T","Kg","Kg",1],["Bịch đôi","Kg","Kg",1],["Băng keo giấy","Cái","Cái",1],["Băng keo trong","Cái","Cái",1],["Pin","Cặp","Cặp",1],["Nước rửa chén","Chai","Chai",1],["Nước lau nhà","Chai","Chai",1],["Giấy rút","Bịch","Bịch",1],["Ly S","Thùng","Cây",2],["Nắp ly S","Thùng","Cây",2],["Ly M","Thùng","Cây",2],["Ly L","Thùng","Cây",2],["Nắp ly M-L","Thùng","Cây",2]];
