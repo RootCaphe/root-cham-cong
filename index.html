@@ -298,6 +298,8 @@ function gsMoi(fn,r){try{var ae=document.activeElement,go1=!(ae&&/INPUT|TEXTAREA
  else if(fn==="ccQuanLyXep"){if(S.mode==="ql"&&!S.xbusy&&!S.xqb){S.xep=r.xep;xepDraw()}}
 }catch(x){}}
 /* Lần đăng nhập gần nhất trên máy này (tên + dữ liệu màn hình, không có PIN). */
+/* Mã máy ngẫu nhiên của điện thoại này (không chứa PIN), dùng để gắn máy với một nhân viên. */
+function devId(){try{var d=localStorage.getItem("rc_dev")||"";if(!/^[a-f0-9]{32}$/.test(d)){var a=new Uint8Array(16);crypto.getRandomValues(a);d=[].map.call(a,function(x){return("0"+x.toString(16)).slice(-2)}).join("");localStorage.setItem("rc_dev",d)}return d}catch(e){return""}}
 function lastGet(){try{return JSON.parse(localStorage.getItem("rc_last")||"null")}catch(e){return null}}
 function lastPut(r){try{localStorage.setItem("rc_last",JSON.stringify({t:Date.now(),ten:r.ten||"",chu:!!r.chu,st:r.state||null,ql:r.ql||null}))}catch(e){}}
 function lastUpd(st,ql){var L=lastGet();if(!L||L.ten!==S.ten)return;if(st)L.st=st;if(ql)L.ql=ql;L.t=Date.now();try{localStorage.setItem("rc_last",JSON.stringify(L))}catch(e){}}
@@ -336,7 +338,7 @@ function login(){if(S.xacR){S.xacR(false);S.xacR=null}S.xac=null;var L=lastGet()
  var xn=null;if(opt){xn=document.createElement("div");xn.textContent="Đang xác nhận PIN…";xn.style.cssText="position:fixed;top:8px;left:50%;transform:translateX(-50%);background:#153229;color:#F1EFE6;padding:6px 14px;border-radius:20px;font-size:13px;z-index:999;opacity:.92";document.body.appendChild(xn)}var xong=function(){if(xn&&xn.parentNode)xn.parentNode.removeChild(xn);xn=null};
  if(opt){S.ten=L.ten;if(L.chu){S.qlMode=true;S.ql=L.ql;showQl()}else{S.qlMode=false;S.st=L.st;go("home")}S.pin=pin}else S.busy=true;
  var hong=function(msg){mo(false);if(opt){showNames()}S.busy=false;S.pin="";var d=$("dots");if(d){d.className="dots shake";setTimeout(function(){dots();d.className="dots"},420)}if($("pmsg"))$("pmsg").textContent=msg};
- gs("ccDangNhapPin",pin).then(function(r){xong();if(!opt)S.busy=false;
+ gs("ccDangNhapPin",pin,devId()).then(function(r){xong();if(!opt)S.busy=false;
    if(r.ok){lastPut(r);if(S.pin!==pin){mo(false);return}var doi=!opt||(r.ten||"")!==L.ten||!!r.chu!==!!L.chu;mo(!doi);S.ten=r.ten||"";
     if(r.chu){S.qlMode=true;if(doi||(S.mode==="ql"&&!S.busy&&S.edit<0)){S.ql=r.ql;showQl()}else S.ql=r.ql}
     else{S.qlMode=false;S.st=r.state;if(doi)go("home");else if(!S.busy&&S.mode===""){if(S.tab==="home")showHome();else if(S.tab==="tui")showTui();else{ribbon();tabs(true)}}else{ribbon()}}}
