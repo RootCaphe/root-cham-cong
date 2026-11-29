@@ -331,14 +331,15 @@ function boot(){var c=null;try{c=JSON.parse(localStorage.getItem("rc_boot")||"nu
 function dots(){var d=$("dots").children;for(var i=0;i<4;i++)d[i].className=i<S.pin.length?"f":""}
 function pressKey(k){if(S.busy)return;touch();if(k==="del")S.pin=S.pin.slice(0,-1);else if(S.pin.length<4)S.pin+=k;$("pmsg").textContent="";dots();if(S.pin.length===4)login()}
 function login(){var L=lastGet(),opt=!!(L&&L.ten&&Date.now()-L.t<57600000&&(L.chu?L.ql:L.st)),pin=S.pin;
+ var xn=null;if(opt){xn=document.createElement("div");xn.textContent="Đang xác nhận PIN…";xn.style.cssText="position:fixed;top:8px;left:50%;transform:translateX(-50%);background:#153229;color:#F1EFE6;padding:6px 14px;border-radius:20px;font-size:13px;z-index:999;opacity:.92";document.body.appendChild(xn)}var xong=function(){if(xn&&xn.parentNode)xn.parentNode.removeChild(xn);xn=null};
  if(opt){S.ten=L.ten;if(L.chu){S.qlMode=true;S.ql=L.ql;showQl()}else{S.qlMode=false;S.st=L.st;go("home")}S.pin=pin}else S.busy=true;
  var hong=function(msg){if(opt){showNames()}S.busy=false;S.pin="";var d=$("dots");if(d){d.className="dots shake";setTimeout(function(){dots();d.className="dots"},420)}if($("pmsg"))$("pmsg").textContent=msg};
- gs("ccDangNhapPin",pin).then(function(r){if(!opt)S.busy=false;
-   if(r.ok){if(S.pin!==pin)return;var doi=!opt||(r.ten||"")!==L.ten||!!r.chu!==!!L.chu;S.ten=r.ten||"";lastPut(r);
+ gs("ccDangNhapPin",pin).then(function(r){xong();if(!opt)S.busy=false;
+   if(r.ok){lastPut(r);if(S.pin!==pin)return;var doi=!opt||(r.ten||"")!==L.ten||!!r.chu!==!!L.chu;S.ten=r.ten||"";
     if(r.chu){S.qlMode=true;if(doi||(S.mode==="ql"&&!S.busy&&S.edit<0)){S.ql=r.ql;showQl()}else S.ql=r.ql}
     else{S.qlMode=false;S.st=r.state;if(doi)go("home");else if(!S.busy&&S.mode===""){if(S.tab==="home")showHome();else if(S.tab==="tui")showTui();else{ribbon();tabs(true)}}else{ribbon()}}}
    else hong(r.msg||"PIN chưa đúng.")
-  }).catch(function(){if(opt){toast("Mạng chậm, chưa xác nhận được PIN. Thao tác chấm công vẫn được kiểm khi gửi.");return}hong("Mất kết nối. Thử lại sau vài giây.")})}
+  }).catch(function(e){xong();if(window.console)console.error(e);if(opt&&S.pin!==pin)return;hong("Mất kết nối. Thử lại sau vài giây.")})}
 
 function go(t){closeLand();$("app").classList.remove("lw2");clearTimeout(S.doneT);S.tab=t;S.mode="";S.busy=false;sheet(false);$("app").classList.remove("wide");
  if(t==="lich")showLich();else if(t==="ketca")showKc();else if(t==="tui")showTui();else if(t==="kho")showKhoHome();else showHome()}
